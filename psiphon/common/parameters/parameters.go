@@ -383,6 +383,7 @@ const (
 	ObfuscatedQUICNonceTransformSpecs                  = "ObfuscatedQUICNonceTransformSpecs"
 	ObfuscatedQUICNonceTransformScopedSpecNames        = "ObfuscatedQUICNonceTransformScopedSpecNames"
 	ObfuscatedQUICNonceTransformProbability            = "ObfuscatedQUICNonceTransformProbability"
+	QUICNoiseProfile                                   = "QUICNoiseProfile"
 	OSSHPrefixSpecs                                    = "OSSHPrefixSpecs"
 	OSSHPrefixScopedSpecNames                          = "OSSHPrefixScopedSpecNames"
 	OSSHPrefixProbability                              = "OSSHPrefixProbability"
@@ -1035,6 +1036,7 @@ var defaultParameters = map[string]struct {
 	ObfuscatedQUICNonceTransformSpecs:           {value: transforms.Specs{}},
 	ObfuscatedQUICNonceTransformScopedSpecNames: {value: transforms.ScopedSpecNames{}},
 	ObfuscatedQUICNonceTransformProbability:     {value: 0.0, minimum: 0.0},
+	QUICNoiseProfile:                            {value: ""},
 
 	OSSHPrefixSpecs:            {value: transforms.Specs{}},
 	OSSHPrefixScopedSpecNames:  {value: transforms.ScopedSpecNames{}},

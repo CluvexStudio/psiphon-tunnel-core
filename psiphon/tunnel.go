@@ -43,6 +43,7 @@ import (
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/errors"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/fragmentor"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/inproxy"
+	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/noise"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/obfuscator"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/parameters"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/prng"
@@ -943,7 +944,12 @@ func dialTunnel(
 	conjureEnableRegistrationOverrides := p.Bool(parameters.ConjureEnableRegistrationOverrides)
 	sshChannelWindowSize := p.Int(parameters.SSHChannelWindowSize)
 	sshPacketTunnelChannelWindowSize := p.Int(parameters.SSHPacketTunnelChannelWindowSize)
+	quicNoise := noise.Lookup(p.String(parameters.QUICNoiseProfile))
 	p.Close()
+
+	if quicNoise != nil && quicNoiseAllowed(dialParams) {
+		ctx = noise.WithProfile(ctx, quicNoise)
+	}
 
 	// Ensure that, unless the base context is cancelled, any replayed dial
 	// parameters are cleared, no longer to be retried, if the tunnel fails to
@@ -2601,4 +2607,13 @@ func getLivenessTestSpec(
 		MinDownstreamBytes: p.Int(parameters.LivenessTestMinDownstreamBytes),
 		MaxDownstreamBytes: p.Int(parameters.LivenessTestMaxDownstreamBytes),
 	}
+}
+
+func quicNoiseAllowed(dialParams *DialParameters) bool {
+	tunnelProtocol := dialParams.TunnelProtocol
+	if !protocol.TunnelProtocolUsesQUIC(tunnelProtocol) || protocol.TunnelProtocolUsesInproxy(tunnelProtocol) {
+		return false
+	}
+	return !protocol.QUICVersionIsObfuscated(dialParams.QUICVersion) ||
+		dialParams.ServerEntry.SupportsOnlyQUICv1()
 }

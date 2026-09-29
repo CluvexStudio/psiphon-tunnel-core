@@ -1213,6 +1213,7 @@ type Config struct {
 	ObfuscatedQUICNonceTransformSpecs           transforms.Specs           `json:",omitempty"`
 	ObfuscatedQUICNonceTransformScopedSpecNames transforms.ScopedSpecNames `json:",omitempty"`
 	ObfuscatedQUICNonceTransformProbability     *float64                   `json:",omitempty"`
+	QUICNoiseProfile                            *string                    `json:",omitempty"`
 
 	// OSSHPrefix parameters are for testing purposes only.
 	OSSHPrefixSpecs                     transforms.Specs           `json:",omitempty"`
@@ -3029,6 +3030,10 @@ func (config *Config) makeConfigParameters() map[string]interface{} {
 
 	if config.ObfuscatedQUICNonceTransformProbability != nil {
 		applyParameters[parameters.ObfuscatedQUICNonceTransformProbability] = *config.ObfuscatedQUICNonceTransformProbability
+	}
+
+	if config.QUICNoiseProfile != nil {
+		applyParameters[parameters.QUICNoiseProfile] = *config.QUICNoiseProfile
 	}
 
 	if config.OSSHPrefixSpecs != nil {

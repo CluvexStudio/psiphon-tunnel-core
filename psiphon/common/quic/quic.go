@@ -58,6 +58,7 @@ import (
 	tls "github.com/Psiphon-Labs/psiphon-tls"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/errors"
+	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/noise"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/obfuscator"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/prng"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/protocol"
@@ -498,6 +499,8 @@ func Dial(
 			PacketConn: packetConn,
 		}
 	}
+
+	noise.FromContext(ctx).Send(ctx, packetConn, remoteAddr)
 
 	maxPacketSizeAdjustment := additionalMaxPacketSizeAdjustment
 
@@ -1011,6 +1014,8 @@ func (t *QUICTransporter) dialQUIC() (retConnection quicConnection, retErr error
 			UDPConn: udpConn,
 		}
 	}
+
+	noise.FromContext(ctx).Send(ctx, packetConn, remoteAddr)
 
 	connection, err := dialQUIC(
 		ctx,

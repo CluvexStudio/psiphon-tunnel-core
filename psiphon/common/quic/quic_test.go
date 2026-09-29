@@ -37,6 +37,7 @@ import (
 
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/errors"
+	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/noise"
 	"github.com/Psiphon-Labs/psiphon-tunnel-core/psiphon/common/prng"
 	"golang.org/x/sync/errgroup"
 )
@@ -51,18 +52,34 @@ func TestQUIC(t *testing.T) {
 			runQUIC(t, quicVersion, GQUICEnabled(),
 				false,
 				false, // obfuscated PSK not supproted in gQUIC
+				nil,
 			)
 		})
 
 		for _, useObfuscatedPSK := range []bool{false, true} {
 			if isIETF(quicVersion) {
 				t.Run(fmt.Sprintf("%s (invoke anti-probing)|PSK=%v", quicVersion, useObfuscatedPSK), func(t *testing.T) {
-					runQUIC(t, quicVersion, GQUICEnabled(), true, useObfuscatedPSK)
+					runQUIC(t, quicVersion, GQUICEnabled(), true, useObfuscatedPSK, nil)
 				})
 			}
 			if isIETF(quicVersion) {
 				t.Run(fmt.Sprintf("%s (disable gQUIC)|PSK=%v", quicVersion, useObfuscatedPSK), func(t *testing.T) {
-					runQUIC(t, quicVersion, false, false, useObfuscatedPSK)
+					runQUIC(t, quicVersion, false, false, useObfuscatedPSK, nil)
+				})
+			}
+		}
+	}
+}
+
+func TestQUICNoise(t *testing.T) {
+	for quicVersion := range supportedVersionNumbers {
+		if !isIETF(quicVersion) {
+			continue
+		}
+		for _, profile := range []string{"light", "firewall", "gfw"} {
+			for _, useObfuscatedPSK := range []bool{false, true} {
+				t.Run(fmt.Sprintf("%s|%s|PSK=%v", quicVersion, profile, useObfuscatedPSK), func(t *testing.T) {
+					runQUIC(t, quicVersion, false, false, useObfuscatedPSK, noise.Lookup(profile))
 				})
 			}
 		}
@@ -74,7 +91,8 @@ func runQUIC(
 	quicVersion string,
 	enableGQUIC bool,
 	invokeAntiProbing bool,
-	useObfuscatedPSK bool) {
+	useObfuscatedPSK bool,
+	noiseProfile *noise.Profile) {
 
 	initGoroutines := getGoroutines()
 
@@ -173,6 +191,7 @@ func runQUIC(
 			ctx, cancelFunc := context.WithTimeout(
 				context.Background(), 1*time.Second)
 			defer cancelFunc()
+			ctx = noise.WithProfile(ctx, noiseProfile)
 
 			remoteAddr, err := net.ResolveUDPAddr("udp", serverAddress)
 			if err != nil {
